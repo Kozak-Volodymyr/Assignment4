@@ -40,7 +40,7 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Number of rows of bricks
      */
-    private final int NBRICK_ROWS = 10;
+    private final int NBRICK_ROWS = 11;
 
     /**
      * Separation between bricks
@@ -132,7 +132,12 @@ public class Breakout extends SuperWindowProgram {
             for (int brickIndex = 0; brickIndex < NBRICKS_PER_ROW; brickIndex++) {
                 double startPositionOfBrickX = brickIndex * (BRICK_SEP + brickWidth);
                 double startPositionOfBrickY = BRICK_Y_OFFSET + row * (BRICK_SEP + BRICK_HEIGHT);
-                add(createRectangle(startPositionOfBrickX, startPositionOfBrickY, brickWidth, BRICK_HEIGHT, ARRAY_OF_COLORS[row / 2], true));
+
+                int indexOfColor=row/2;
+                if(indexOfColor>ARRAY_OF_COLORS.length-1){
+                    indexOfColor=0;
+                }
+                add(createRectangle(startPositionOfBrickX, startPositionOfBrickY, brickWidth, BRICK_HEIGHT, ARRAY_OF_COLORS[indexOfColor], true));
 
             }
         }
