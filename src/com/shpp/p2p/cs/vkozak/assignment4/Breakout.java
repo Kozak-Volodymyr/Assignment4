@@ -35,22 +35,22 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Number of bricks per row
      */
-    private static final int NBRICKS_PER_ROW = 10;
+    private final int NBRICKS_PER_ROW = 10;
 
     /**
      * Number of rows of bricks
      */
-    private static final int NBRICK_ROWS = 10;
+    private final int NBRICK_ROWS = 10;
 
     /**
      * Separation between bricks
      */
-    private static final int BRICK_SEP = 4;
+    private final int BRICK_SEP = 4;
 
     /**
      * Height of a brick
      */
-    private static final int BRICK_HEIGHT = 8;
+    private final int BRICK_HEIGHT = 8;
 
     /**
      * Offset of the top brick row from the top
@@ -61,52 +61,33 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Number of turns
      */
-    private static int NTURNS = 3;
+    private int NTURNS = 3;
 
-    /**
-     * Paddle
-     */
-    public static GRect PADDLE;
+    public GRect PADDLE;
 
     /**
      * Color of paddle
      */
-    private static final Color COLOR_OF_PADDLE = Color.BLACK;
+    private final Color PADDLE_COLOR = Color.BLACK;
 
     /**
      * Selected object of mouse pressed
      */
-    private static GObject MOUSE_PRESSED_SELECTED_OBJECT;
+    private GObject MOUSE_PRESSED_SELECTED_OBJECT;
 
     /**
      * Offset between mouse pressed and paddle
      */
-    private static double OFFSET_PADDLE_AND_MOUSE_PRESSED;
+    private double OFFSET_PADDLE_AND_MOUSE_PRESSED;
 
-    /**
-     * Ball
-     */
-    private static GOval BALL;
 
-    /**
-     * Ball color
-     */
-    private static final Color COLOR_OF_BALL = Color.BLACK;
+    private final Color BALL_COLOR = Color.BLACK;
 
     /**
      * Radius of the ball in pixels
      */
-    private static final int BALL_RADIUS = 10;
+    private final int BALL_RADIUS = 10;
 
-    /**
-     * Ball's component of movement X
-     */
-    private static double BALL_VX;
-
-    /**
-     * Ball's component of movement Y
-     */
-    private static double BALL_VY = +3.0;
 
     /**
      * Array of colors for bricks
@@ -116,28 +97,42 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Number of blocks available at program
      */
-    private static int NUMBER_OF_BLOCKS = NBRICKS_PER_ROW * NBRICK_ROWS;
+    private int NUMBER_OF_BLOCKS = NBRICKS_PER_ROW * NBRICK_ROWS;
+
+    private static final Font FONT=new Font("Arial", Font.BOLD, SIZE_OF_TEXT);
+    private static final String NAME_GAME="BreakOut";
 
     @Override
     public void run() {
-        setTitle("BreakOut-" + NTURNS);
-        createPaddle();
+        int lifesLeft=NTURNS;
+        setTitle(NAME_GAME+"-" + lifesLeft); //used to indicate number of lifes left at upper side of window
+
+        GRect paddle=createPaddle();
+        add(paddle);
+        PADDLE=paddle;
+
         addMouseListeners();
-        createBall();
-        createBlocks();
-        animation();
+
+        GOval ball=createBall();
+        add(ball);
+
+        double velocityY=3.0;
+        double velocityX=initVx();
+
+        drawBricks();
+        animation(paddle,ball,velocityX,velocityY);
     }
 
     /**
-     * Method which creates arrays of blocks based on NBRICK_ROWS
+     * Method which draw arrays of blocks based on NBRICK_ROWS
      */
-    private void createBlocks() {
+    private void drawBricks() {
         double brickWidth = (double) (getWidth() - (NBRICKS_PER_ROW - 1) * BRICK_SEP) / NBRICKS_PER_ROW;
-        for (int column = 0; column < NBRICK_ROWS; column++) {
+        for (int row = 0; row < NBRICK_ROWS; row++) {
             for (int brickIndex = 0; brickIndex < NBRICKS_PER_ROW; brickIndex++) {
-                double startPositionOfBrickX = brickIndex * BRICK_SEP + brickIndex * brickWidth;
-                double startPositionOfBrickY = BRICK_Y_OFFSET + column * BRICK_SEP + column * BRICK_HEIGHT;
-                add(createRectangle(startPositionOfBrickX, startPositionOfBrickY, brickWidth, BRICK_HEIGHT, ARRAY_OF_COLORS[column / 2], true));
+                double startPositionOfBrickX = brickIndex * (BRICK_SEP + brickWidth);
+                double startPositionOfBrickY = BRICK_Y_OFFSET + row * (BRICK_SEP + BRICK_HEIGHT);
+                add(createRectangle(startPositionOfBrickX, startPositionOfBrickY, brickWidth, BRICK_HEIGHT, ARRAY_OF_COLORS[row / 2], true));
 
             }
         }
@@ -146,10 +141,8 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Method which creates ball and set basic direction of movement
      */
-    private void createBall() {
-        BALL = createOvalWithColorOrFillColor((getWidth() / 2.0 - BALL_RADIUS), (getHeight() / 2.0 - BALL_RADIUS), 2 * BALL_RADIUS, 2 * BALL_RADIUS, COLOR_OF_BALL, true);
-        initVx();
-        add(BALL);
+    private GOval createBall() {
+        return createOvalWithColorOrFillColor((getWidth() / 2.0 - BALL_RADIUS), (getHeight() / 2.0 - BALL_RADIUS), 2 * BALL_RADIUS, 2 * BALL_RADIUS, BALL_COLOR, true);
     }
 
     /**
@@ -178,23 +171,27 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Method, which creates paddle and add it to canvas
      */
-    private void createPaddle() {
-        double startPositionX = (getWidth() / 2.0) - (PADDLE_WIDTH / 2.0);
+    private GRect createPaddle() {
+        double startPositionX = (getWidth() - PADDLE_WIDTH)/2.0;
         double startPositionY = getHeight() - (PADDLE_Y_OFFSET) - (PADDLE_HEIGHT);
-        PADDLE = createRectangle(startPositionX, startPositionY, PADDLE_WIDTH, PADDLE_HEIGHT, COLOR_OF_PADDLE, true);
-        add(PADDLE);
+        return createRectangle(startPositionX, startPositionY, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_COLOR, true);
     }
 
     /**
      * Animation logic of game
      */
-    private void animation() {
+    private void animation(GRect paddle, GOval ball,double ballVx, double ballVy) {
         waitForClick();
         while ((NTURNS > 0) && NUMBER_OF_BLOCKS > 0) {
-            BALL.move(BALL_VX, BALL_VY);
-            checkIfFail();
-            collisionBorders();
-            checkObject();
+            ball.move(ballVx, ballVy);
+            ball=resetStage(ball);
+
+            double[] velocities=collisionBorders(ball,ballVx,ballVy);
+            ballVx=velocities[0];
+            ballVy=velocities[1];
+
+
+            ballVy=checkObject(ball,ballVy);
             pause(PAUSE_TIME);
         }
         returnResultOfGame();
@@ -216,81 +213,77 @@ public class Breakout extends SuperWindowProgram {
     /**
      * Checks if ball is fall out of screen
      */
-    private void checkIfFail() {
-        if ((BALL.getY() + BALL.getHeight()) >= getHeight()) {
-            remove(BALL);
-            createBall();
+    private GOval resetStage(GOval ball) {
+        GOval newBall=ball;
+        if ((ball.getY() + ball.getHeight()) >= getHeight()) {
+            remove(ball);
+            newBall=createBall();
+            add(newBall);
             NTURNS--;
             setTitle("BreakOut-" + NTURNS);
             if (NTURNS > 0) {
                 waitForClick();
             }
-
-
         }
+        return newBall;
     }
 
     /**
      * Check object of collision and apply logic to ball
      */
-    private void checkObject() {
-        GObject collider = getCollidingObject();
+    private double checkObject(GOval ball,double ballVy) {
+        GObject collider = getCollidingObject(ball);
         if (collider == PADDLE) {
-            if (BALL_VY > 0) {
-                BALL_VY = -BALL_VY;
+            if (ballVy > 0) {
+                ballVy = -ballVy;
             }
-            BALL.move(BALL_VX, BALL_VY);
         } else if (collider != null) {
             remove(collider);
             NUMBER_OF_BLOCKS--;
-            BALL_VY = -BALL_VY;
-            BALL.move(BALL_VX, BALL_VY);
+            ballVy = -ballVy;
         }
+        return ballVy;
     }
 
     /**
      * Change movement of ball based on border
      */
-    private void collisionBorders() {
-        if (BALL.getX() <= 0 || (BALL.getX() + BALL.getWidth()) >= getWidth()) {
-            BALL_VX = -BALL_VX;
-            BALL.move(BALL_VX, BALL_VY);
+    private double[] collisionBorders(GOval ball,double ballVx, double ballVy) {
+        if (ball.getX() <= 0 || (ball.getX() + ball.getWidth()) >= getWidth()) {
+            ballVx = -ballVx;
         }
-        if (BALL.getY() <= 0 || (BALL.getY() + BALL.getHeight()) >= getHeight()) {
-            BALL_VY = -BALL_VY;
-            BALL.move(BALL_VX, BALL_VY);
+        if (ball.getY() <= 0) {
+            ballVy = -ballVy;
         }
+        return new double[]{ballVx, ballVy};
     }
 
     /**
-     * Init initial movement coordinates of ball
+     * Init initial movement coordinates of ball's velocity by X coordinate
+     *
+     * @return
      */
-    private static void initVx() {
+    private double initVx() {
+        double velocityX;
         RandomGenerator rgen = RandomGenerator.getInstance();
-        BALL_VX = rgen.nextDouble(1.0, 3.0);
-        if (rgen.nextBoolean(0.5)) BALL_VX = -BALL_VX;
+
+        velocityX = rgen.nextDouble(1.0, 3.0);
+        if (rgen.nextBoolean(0.5)) velocityX = -velocityX;
+        return velocityX;
     }
 
     /**
-     * Return object which collides with ball
+     * Return object which collides with ball otherwise null
      */
-    private GObject getCollidingObject() {
-        if (getElementAt(BALL.getX(), BALL.getY()) != null) {
-            return getElementAt(BALL.getX(), BALL.getY());
+    private GObject getCollidingObject(GOval ball) {
+        for(int column=0;column<2;column++) {
+            for(int row=0;row<2;row++) {
+                GObject collider=getElementAt(ball.getX()+row*ball.getWidth(), ball.getY()+column*ball.getHeight());
+                if(collider!=null) {
+                    return collider;
+                }
+            }
         }
-
-        if (getElementAt(BALL.getX(), BALL.getY() + 2 * BALL_RADIUS) != null) {
-            return getElementAt(BALL.getX(), BALL.getY() + 2 * BALL_RADIUS);
-        }
-
-        if (getElementAt(BALL.getX() + 2 * BALL_RADIUS, BALL.getY()) != null) {
-            return getElementAt(BALL.getX() + 2 * BALL_RADIUS, BALL.getY());
-        }
-
-        if (getElementAt(BALL.getX() + 2 * BALL_RADIUS, BALL.getY() + 2 * BALL_RADIUS) != null) {
-            return getElementAt(BALL.getX() + 2 * BALL_RADIUS, BALL.getY() + 2 * BALL_RADIUS);
-        }
-
         return null;
     }
 
@@ -299,9 +292,8 @@ public class Breakout extends SuperWindowProgram {
      */
     private void printResultOfGame(String resultString) {
         GLabel result = new GLabel(resultString);
-        Font DEFAULT_FONT = new Font("Arial", Font.BOLD, SIZE_OF_TEXT);
-        result.setFont(DEFAULT_FONT);
-        result.setLocation(((getWidth() / 2.0) - result.getWidth() / 2), getHeight() / 2.0 - result.getHeight() / 2 - result.getDescent());
+        result.setFont(FONT);
+        result.setLocation(((getWidth() / 2.0) - result.getWidth() / 2), getHeight() / 2.0 - result.getDescent());
         add(result);
 
     }
